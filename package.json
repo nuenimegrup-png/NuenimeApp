@@ -1,6 +1,6 @@
 {
   "name": "nuenime",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "private": true,
   "main": "expo-router/entry",
   "expo": {
@@ -29,11 +29,7 @@
     "qr": "node scripts/generate_qr.mjs"
   },
   "dependencies": {
-    "@config-plugins/react-native-webrtc": "^15.0.2",
     "@expo/vector-icons": "^15.0.3",
-    "@livekit/react-native": "^3.1.0",
-    "@livekit/react-native-expo-plugin": "^1.1.0",
-    "@livekit/react-native-webrtc": "^150.1.1",
     "@react-native-async-storage/async-storage": "^2.2.0",
     "@react-native-google-signin/google-signin": "^16.1.5",
     "@react-navigation/bottom-tabs": "^7.4.0",
@@ -77,7 +73,6 @@
     "express": "^4.22.1",
     "hls.js": "^1.7.2",
     "jose": "6.1.0",
-    "livekit-client": "^2.23.0",
     "mysql2": "^3.16.0",
     "phosphor-react-native": "^3.0.6",
     "react": "19.1.0",

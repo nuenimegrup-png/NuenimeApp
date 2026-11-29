@@ -13,7 +13,7 @@ const env = {
 const config: ExpoConfig = {
   name: env.appName,
   slug: env.appSlug,
-  version: "1.0.4",
+  version: "1.0.5",
   orientation: "default",
   icon: "./assets/images/logo-app.png",
   scheme: env.scheme,
@@ -28,7 +28,7 @@ const config: ExpoConfig = {
     infoPlist: { ITSAppUsesNonExemptEncryption: false },
   },
   android: {
-    versionCode: 15,
+    versionCode: 16,
     adaptiveIcon: { backgroundColor: "#0E0E11", foregroundImage: "./assets/images/logo-app.png" },
     edgeToEdgeEnabled: true,
     softwareKeyboardLayoutMode: "resize",
@@ -41,9 +41,6 @@ const config: ExpoConfig = {
       "WAKE_LOCK",
       "RECEIVE_BOOT_COMPLETED",
       "REQUEST_INSTALL_PACKAGES",
-      "RECORD_AUDIO",
-      "MODIFY_AUDIO_SETTINGS",
-      "BLUETOOTH_CONNECT",
     ],
     intentFilters: [
       { action: "VIEW", autoVerify: true, data: [{ scheme: env.scheme, host: "auth" }], category: ["BROWSABLE", "DEFAULT"] },
@@ -71,15 +68,6 @@ const config: ExpoConfig = {
       }
     }],
     "@react-native-google-signin/google-signin",
-    [
-      "@livekit/react-native-expo-plugin",
-      {
-        android: {
-          audioType: "communication",
-        },
-      },
-    ],
-    "@config-plugins/react-native-webrtc",
   ],
   // Keep file-route typing, but remove optional compiler/runtime experiments
   // from the compatibility build's startup path.

@@ -115,7 +115,7 @@ let crystalIcon: any = 1;
 
 try {
   if (typeof process === "undefined" || process.env?.NODE_ENV !== "test") {
-    gachaBannerImage = require("../assets/images/gacha/banner.gif");
+    gachaBannerImage = require("../assets/images/gacha/banner.webp");
     gachaAnimGif = require("../assets/images/gacha/animasi-gacha.gif");
     crystalIcon = require("../assets/images/topup/topup-crystal.png");
   }

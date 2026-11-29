@@ -29,15 +29,6 @@ const APP_BG_COLOR = "#0E0E11";
 // Pastikan splash screen native tetap bertahan hingga view loading.gif siap
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 
-if (Platform.OS !== "web") {
-  try {
-    const { registerGlobals } = require("@livekit/react-native");
-    registerGlobals();
-  } catch (e) {
-    console.warn("[App] LiveKit registerGlobals failed:", e);
-  }
-}
-
 /** Must render inside AppProviders — calls useQueryClient. */
 function StartupPrefetcher() {
   useStartupPrefetch();

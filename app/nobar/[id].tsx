@@ -43,7 +43,6 @@ import {
   type NobarSyncPayload,
   type NobarParticipant,
 } from "@/lib/nobar-service";
-import { useNobarVoice } from "@/lib/livekit-voice";
 
 function formatTime(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
@@ -145,13 +144,6 @@ export default function NobarWatchPartyScreen() {
     if (!room) return false;
     return room.host_id === currentUserId;
   }, [room, currentUserId]);
-
-  // LiveKit RTC Voice Chat (On-Mic Realtime)
-  const voice = useNobarVoice(roomId, currentUserId, currentUserName);
-  const [remoteSpeakingIds, setRemoteSpeakingIds] = useState<string[]>([]);
-  const speakingSet = useMemo(() => {
-    return new Set([...voice.speakingUserIds, ...remoteSpeakingIds]);
-  }, [voice.speakingUserIds, remoteSpeakingIds]);
 
   // Video Streaming State
   const [streamUri, setStreamUri] = useState<string | null>(null);
@@ -463,23 +455,6 @@ export default function NobarWatchPartyScreen() {
       }
     );
 
-    // B. Voice Chat on-mic state listener
-    channel.on(
-      "broadcast",
-      { event: "voice_state" },
-      (payload: { payload: { userId: string; isMicOn: boolean } }) => {
-        const { userId: spkId, isMicOn: active } = payload?.payload || {};
-        if (!spkId) return;
-        setRemoteSpeakingIds((prev) => {
-          if (active) {
-            return prev.includes(spkId) ? prev : [...prev, spkId];
-          } else {
-            return prev.filter((id) => id !== spkId);
-          }
-        });
-      }
-    );
-
     // C. Host answers sync requests from new viewers
     channel.on("broadcast", { event: "request_sync" }, () => {
       if (isHostRef.current) {
@@ -611,11 +586,6 @@ export default function NobarWatchPartyScreen() {
       channelRef.current = null;
     };
   }, [roomId, currentUserId, currentUserName, currentUserAvatar, auth.profile?.role, safeBroadcast]);
-
-  // Sync Voice On-Mic status to all room participants
-  useEffect(() => {
-    safeBroadcast("voice_state", { userId: currentUserId, isMicOn: voice.isMicOn });
-  }, [voice.isMicOn, currentUserId, safeBroadcast]);
 
   // 5. Host Periodic Heartbeat Sync
   useEffect(() => {
@@ -957,40 +927,6 @@ export default function NobarWatchPartyScreen() {
           </View>
 
           <View style={styles.topBarRightActions}>
-            {/* LiveKit Voice Chat Pill */}
-            <Pressable
-              onPress={() => {
-                hapticLight();
-                void voice.toggleMic();
-              }}
-              style={({ pressed }) => [
-                styles.voiceTopPill,
-                voice.isMicOn && styles.voiceTopPillActive,
-                pressed && styles.btnPressed,
-              ]}
-              hitSlop={6}
-              accessibilityRole="button"
-              accessibilityLabel={voice.isMicOn ? "Matikan Mic" : "Nyalakan Mic"}
-            >
-              <AppIcon
-                name={voice.isMicOn ? "microphone" : "microphone-off"}
-                size={13}
-                color={voice.isMicOn ? "#10B981" : "#94A3B8"}
-              />
-              <Text
-                style={[
-                  styles.voiceTopPillText,
-                  voice.isMicOn && styles.voiceTopPillTextActive,
-                ]}
-              >
-                {voice.isConnecting
-                  ? "Hubung..."
-                  : voice.isMicOn
-                    ? "Mic ON"
-                    : "On Mic"}
-              </Text>
-            </Pressable>
-
             <View style={styles.viewerCountPill}>
               <AppIcon name="account-group" size={14} color="#CBD5E1" />
               <Text style={styles.viewerCountText}>{participants.length || 1}</Text>
@@ -1404,28 +1340,6 @@ export default function NobarWatchPartyScreen() {
 
               {/* Chat Input Bar */}
               <View style={[styles.chatInputBar, { paddingBottom: Math.max(8, insets.bottom) }]}>
-                {/* Voice Mic Toggle in Chat Bar */}
-                <Pressable
-                  onPress={() => {
-                    hapticLight();
-                    void voice.toggleMic();
-                  }}
-                  style={({ pressed }) => [
-                    styles.chatMicBtn,
-                    voice.isMicOn && styles.chatMicBtnActive,
-                    pressed && styles.btnPressed,
-                  ]}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel={voice.isMicOn ? "Matikan Mic" : "Nyalakan Mic"}
-                >
-                  <AppIcon
-                    name={voice.isMicOn ? "microphone" : "microphone-off"}
-                    size={16}
-                    color={voice.isMicOn ? "#10B981" : "#94A3B8"}
-                  />
-                </Pressable>
-
                 <TextInput
                   style={styles.chatTextInput}
                   placeholder="Kirim pesan ke room..."
@@ -1459,26 +1373,17 @@ export default function NobarWatchPartyScreen() {
                   Boolean(item.isHost) ||
                   (room?.host_id ? item.userId === room.host_id : false);
                 const isSpecial = isSpecialRole(item.role);
-                const isSpeaking = speakingSet.has(item.userId);
 
                 return (
                   <View style={styles.participantRow}>
                     {item.avatar ? (
                       <Image
                         source={{ uri: item.avatar }}
-                        style={[
-                          styles.participantAvatar,
-                          isSpeaking && styles.participantAvatarSpeaking,
-                        ]}
+                        style={styles.participantAvatar}
                         contentFit="cover"
                       />
                     ) : (
-                      <View
-                        style={[
-                          styles.participantPlaceholderAvatar,
-                          isSpeaking && styles.participantAvatarSpeaking,
-                        ]}
-                      >
+                      <View style={styles.participantPlaceholderAvatar}>
                         <Text style={styles.participantInitial}>
                           {(item.name || "U").charAt(0).toUpperCase()}
                         </Text>
@@ -1498,12 +1403,6 @@ export default function NobarWatchPartyScreen() {
                         <View style={styles.levelBadgePill}>
                           <Text style={styles.levelBadgeText}>Lvl {item.level || 1}</Text>
                         </View>
-                        {isSpeaking ? (
-                          <View style={styles.speakingBadge}>
-                            <AppIcon name="microphone" size={10} color="#10B981" />
-                            <Text style={styles.speakingBadgeText}>Bicara</Text>
-                          </View>
-                        ) : null}
                       </View>
                       <Text style={styles.participantStatus}>
                         {isItemHost ? "Pembuat Room (Host)" : "Anggota Menonton"}
@@ -1789,29 +1688,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-  },
-  voiceTopPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "rgba(255, 255, 255, 0.06)",
-    paddingHorizontal: 8,
-    paddingVertical: 4.5,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.12)",
-    gap: 4,
-  },
-  voiceTopPillActive: {
-    backgroundColor: "rgba(16, 185, 129, 0.16)",
-    borderColor: "rgba(16, 185, 129, 0.4)",
-  },
-  voiceTopPillText: {
-    fontFamily: "Nunito-Bold",
-    fontSize: 10.5,
-    color: "#94A3B8",
-  },
-  voiceTopPillTextActive: {
-    color: "#10B981",
   },
   viewerCountPill: {
     flexDirection: "row",
@@ -2255,20 +2131,6 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: "rgba(255, 255, 255, 0.08)",
     gap: 8,
-  },
-  chatMicBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 6,
-    backgroundColor: "rgba(255, 255, 255, 0.06)",
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.1)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  chatMicBtnActive: {
-    backgroundColor: "rgba(16, 185, 129, 0.16)",
-    borderColor: "rgba(16, 185, 129, 0.4)",
   },
   chatTextInput: {
     flex: 1,
